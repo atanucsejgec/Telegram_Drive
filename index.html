@@ -25,10 +25,16 @@
             <div class="auth-header"><div class="auth-logo"><i class="fab fa-telegram"></i></div>
             <h1>Telegram Drive</h1><p>Unlimited cloud storage, powered by Telegram</p></div>
             <div id="phone-step" class="auth-step">
-                <div class="input-group"><label>Phone Number</label>
+                <div id="api-credentials-group">
+                    <div class="input-group"><label>Telegram API ID</label>
+                    <input type="text" id="api-id-input" placeholder="e.g. 1234567"></div>
+                    <div class="input-group" style="margin-top:8px"><label>Telegram API Hash</label>
+                    <input type="text" id="api-hash-input" placeholder="e.g. abcdef1234567890abcdef1234567890"></div>
+                </div>
+                <div class="input-group" style="margin-top:8px"><label>Phone Number</label>
                 <div class="phone-input"><span>+</span>
                 <input type="tel" id="phone-input" placeholder="1234567890"></div></div>
-                <button class="btn btn-primary btn-full" id="send-code-btn" onclick="sendCode()"><i class="fas fa-paper-plane"></i> Send Code</button>
+                <button class="btn btn-primary btn-full" id="send-code-btn" style="margin-top:16px" onclick="window.sendCode()"><i class="fas fa-paper-plane"></i> Send Code</button>
             </div>
             <div id="code-step" class="auth-step hidden">
                 <div class="input-group"><label>Verification Code</label>
@@ -232,6 +238,6 @@
     <!-- Toast -->
     <div class="toast-container" id="toast-container"></div>
 
-    <script src="js/app.js"></script>
+    <script type="module" src="js/app.js"></script>
 </body>
 </html>
