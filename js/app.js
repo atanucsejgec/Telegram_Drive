@@ -5,12 +5,56 @@ let currentFiles = [], currentFolders = [], allFiles = [];
 let previewFileId = null, previewIndex = -1, previewableFiles = [];
 let moveTargetId = "root", moveItems = [], renameTarget = null;
 let searchTimeout = null, dragCounter = 0;
+let confirmResolve = null; // For custom confirm dialog
 
-const FOLDER_COLORS = ["#ffab00","#f44336","#e91e63","#9c27b0","#673ab7","#3f51b5","#2196f3","#0088cc","#009688","#4caf50","#8bc34a","#ff9800","#795548","#607d8b"];
+const FOLDER_COLORS = ["#ffab00","#ff4466","#e91e63","#9c27b0","#673ab7","#3f51b5","#2196f3","#0088cc","#009688","#00d68f","#8bc34a","#ff9800","#795548","#607d8b"];
 let selectedFolderColor = "#ffab00";
 
 // ==================== INIT ====================
-document.addEventListener("DOMContentLoaded", () => { checkAuth(); setupDragDrop(); setupKeys(); document.addEventListener("click", e => { if (!document.getElementById("context-menu").contains(e.target)) hideContext(); }); });
+document.addEventListener("DOMContentLoaded", () => {
+  addLoadingParticles();
+  checkAuth();
+  setupDragDrop();
+  setupKeys();
+  setupRipples();
+  document.addEventListener("click", e => {
+    if (!document.getElementById("context-menu").contains(e.target)) hideContext();
+  });
+});
+
+// ==================== LOADING PARTICLES ====================
+function addLoadingParticles() {
+  const screen = el("loading-screen");
+  if (!screen) return;
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement("div");
+    p.className = "particle";
+    p.style.left = Math.random() * 100 + "%";
+    p.style.animationDuration = (6 + Math.random() * 10) + "s";
+    p.style.animationDelay = (Math.random() * 8) + "s";
+    p.style.width = p.style.height = (2 + Math.random() * 4) + "px";
+    screen.appendChild(p);
+  }
+}
+
+// ==================== RIPPLE EFFECT ====================
+function setupRipples() {
+  document.addEventListener("click", e => {
+    const btn = e.target.closest(".btn, .btn-icon, .nav-item");
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const ripple = document.createElement("span");
+    ripple.className = "ripple";
+    const size = Math.max(rect.width, rect.height);
+    ripple.style.width = ripple.style.height = size + "px";
+    ripple.style.left = (e.clientX - rect.left - size / 2) + "px";
+    ripple.style.top = (e.clientY - rect.top - size / 2) + "px";
+    btn.style.position = btn.style.position || "relative";
+    btn.style.overflow = "hidden";
+    btn.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 600);
+  });
+}
 
 // ==================== AUTH ====================
 function saveAuth(user, session) { localStorage.setItem("tgDrive", JSON.stringify({ user, session, at: Date.now() })); }
@@ -48,7 +92,7 @@ function showApp() {
 async function sendCode() {
   const phone = "+" + el("phone-input").value.replace(/\D/g, "");
   if (phone.length < 8) return showErr("Enter valid phone number");
-  const btn = event.target; btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Sending...';
+  const btn = el("send-code-btn"); btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Sending...';
   try {
     const r = await fetch(`${API}/auth/send-code`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phoneNumber: phone }) });
     const d = await r.json();
@@ -61,7 +105,7 @@ async function sendCode() {
 async function verifyCode() {
   const code = el("code-input").value.trim(), pw = el("password-input").value;
   if (!code) return showErr("Enter code");
-  const btn = event.target; btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Verifying...';
+  const btn = el("verify-code-btn"); btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Verifying...';
   try {
     const r = await fetch(`${API}/auth/verify-code`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: window._authSid, code, password: pw || undefined }) });
     const d = await r.json();
@@ -74,12 +118,44 @@ async function verifyCode() {
 
 function backToPhone() { show("phone-step"); hide("code-step"); hide("password-group"); hide("auth-error"); }
 function showErr(msg) { const e = el("auth-error"); e.textContent = msg; show("auth-error"); }
-async function logout() { try { await fetch(`${API}/auth/logout`, { method: "POST", credentials: "include" }); } catch (e) {} clearAuth(); currentUser = null; showAuthScreen(); toast("Logged out", "info"); }
+async function logout() {
+  const ok = await customConfirm("Log Out", "Are you sure you want to log out of Telegram Drive?", "Log Out", "warning");
+  if (!ok) return;
+  try { await fetch(`${API}/auth/logout`, { method: "POST", credentials: "include" }); } catch (e) {}
+  clearAuth(); currentUser = null; showAuthScreen(); toast("Logged out", "info");
+}
+
+// ==================== CUSTOM CONFIRM ====================
+function customConfirm(title, message, okText = "Confirm", type = "danger") {
+  return new Promise(resolve => {
+    confirmResolve = resolve;
+    el("confirm-title").textContent = title;
+    el("confirm-message").textContent = message;
+    el("confirm-ok-btn").textContent = okText;
+    el("confirm-ok-btn").className = `btn ${type === "danger" ? "btn-danger" : "btn-primary"}`;
+    const icon = el("confirm-icon");
+    icon.className = `confirm-icon ${type}`;
+    icon.innerHTML = type === "danger" ? '<i class="fas fa-exclamation-triangle"></i>' : '<i class="fas fa-question-circle"></i>';
+    show("confirm-modal");
+  });
+}
+function okConfirm() { hide("confirm-modal"); if (confirmResolve) { confirmResolve(true); confirmResolve = null; } }
+function cancelConfirm() { hide("confirm-modal"); if (confirmResolve) { confirmResolve(false); confirmResolve = null; } }
+
+// ==================== SHORTCUTS MODAL ====================
+function showShortcutsModal() { show("shortcuts-modal"); }
 
 // ==================== FILES ====================
 async function loadFiles(folderId) {
   if (folderId !== undefined) currentFolder = folderId;
   clearSelection();
+
+  // Trigger fade-in animation
+  const content = el("content-area");
+  content.classList.remove("fading");
+  void content.offsetWidth; // force reflow
+  content.classList.add("fading");
+
   try {
     const params = new URLSearchParams({ folderId: currentFolder, sortBy, sortOrder });
     if (currentView === "trash") params.set("trashed", "true");
@@ -122,7 +198,7 @@ function renderFolders(folders) {
     const color = f.color || "#ffab00";
     return `<div class="file-card${selectedItems.has(f.id) ? ' selected' : ''}" ondblclick="navFolder('${f.id}')" onclick="handleCardClick(event,'${f.id}','folder')" oncontextmenu="showContext(event,'folder','${f.id}')">
       <div class="card-checkbox" onclick="event.stopPropagation();toggleSelect('${f.id}','folder')"><i class="fas fa-check"></i></div>
-      <div class="file-icon folder" style="background:${color}20;color:${color}"><i class="fas fa-folder"></i></div>
+      <div class="file-icon folder" style="background:${color}18;color:${color}"><i class="fas fa-folder"></i></div>
       ${viewMode === "list" ? `<div class="file-info"><div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div><div class="file-meta">Folder</div><div class="file-date">${fmtDate(f.createdDate)}</div></div>` : `<div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div><div class="file-meta">Folder</div>`}
       <div class="card-actions"><button onclick="event.stopPropagation();showContext(event,'folder','${f.id}')" title="More"><i class="fas fa-ellipsis-v"></i></button></div>
     </div>`;
@@ -135,10 +211,13 @@ function renderFiles(files) {
   el("file-count").textContent = `${files.length} file${files.length !== 1 ? 's' : ''}`;
   g.innerHTML = files.map(f => {
     const starred = f.starred ? 'active' : '';
+    const isImage = f.type === "image";
+    const thumbHtml = isImage && viewMode !== "list" ? `<div class="file-thumb"><img src="${API}/files/preview/${f.id}" alt="${esc(f.name)}" loading="lazy" onerror="this.parentElement.style.display='none'"></div>` : '';
+    const iconHtml = (!isImage || viewMode === "list") ? `<div class="file-icon ${f.type}"><i class="${fileIcon(f.type)}"></i></div>` : '';
     return `<div class="file-card${selectedItems.has(f.id) ? ' selected' : ''}" onclick="handleCardClick(event,'${f.id}','file')" ondblclick="previewFile('${f.id}')" oncontextmenu="showContext(event,'file','${f.id}')">
       <div class="card-checkbox" onclick="event.stopPropagation();toggleSelect('${f.id}','file')"><i class="fas fa-check"></i></div>
       <div class="file-star ${starred}" onclick="event.stopPropagation();toggleStar('${f.id}')" title="Star"><i class="fas fa-star"></i></div>
-      <div class="file-icon ${f.type}"><i class="${fileIcon(f.type)}"></i></div>
+      ${thumbHtml}${iconHtml}
       ${viewMode === "list" ? `<div class="file-info"><div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div><div class="file-meta">${fmtBytes(f.size)}</div><div class="file-date">${fmtDate(f.uploadDate)}</div></div>` : `<div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div><div class="file-meta">${fmtBytes(f.size)} · ${fmtDate(f.uploadDate)}</div>`}
       <div class="card-actions"><button onclick="event.stopPropagation();downloadFile('${f.id}','${esc(f.name)}')" title="Download"><i class="fas fa-download"></i></button><button onclick="event.stopPropagation();showContext(event,'file','${f.id}')" title="More"><i class="fas fa-ellipsis-v"></i></button></div>
     </div>`;
@@ -160,7 +239,7 @@ async function handleUpload(event) {
   for (const f of files) {
     const item = document.createElement("div");
     item.className = "upload-item";
-    item.innerHTML = `<div class="upload-item-icon"><i class="${fileIcon(fileTypeFromMime(f.type, f.name))}"></i></div><div class="upload-item-info"><div class="upload-item-name">${esc(f.name)}</div><div class="upload-progress"><div class="upload-progress-bar" style="width:0%"></div></div><div class="upload-status">Waiting...</div></div>`;
+    item.innerHTML = `<div class="upload-item-icon"><i class="${fileIcon(fileTypeFromMime(f.type, f.name))}"></i></div><div class="upload-item-info"><div class="upload-item-name">${esc(f.name)}</div><div class="upload-progress"><div class="upload-progress-bar" style="width:0%"></div></div><div class="upload-status">Preparing...</div></div>`;
     list.appendChild(item);
   }
 
@@ -177,9 +256,9 @@ async function handleUpload(event) {
       xhr.onload = () => {
         if (xhr.status === 200) {
           const d = JSON.parse(xhr.responseText);
-          list.querySelectorAll(".upload-status").forEach(s => { s.textContent = "✓ Done"; s.className = "upload-status success"; });
+          list.querySelectorAll(".upload-status").forEach(s => { s.textContent = "✓ Complete"; s.className = "upload-status success"; });
           list.querySelectorAll(".upload-progress-bar").forEach(b => { b.style.width = "100%"; b.style.background = "var(--success)"; });
-          toast(`${d.files?.length || 0} file(s) uploaded`, "success");
+          toast(`${d.files?.length || 0} file(s) uploaded successfully`, "success");
           resolve();
         } else reject(new Error("Upload failed"));
       };
@@ -194,7 +273,7 @@ async function handleUpload(event) {
   }
 
   loadFiles(); event.target.value = "";
-  setTimeout(() => { hide("upload-panel"); list.innerHTML = ""; }, 4000);
+  setTimeout(() => { hide("upload-panel"); list.innerHTML = ""; }, 5000);
 }
 
 // ==================== DOWNLOAD ====================
@@ -231,11 +310,11 @@ async function loadPreview(file) {
 
   try {
     if (type === "image") {
-      body.innerHTML = `<img src="${url}" alt="${esc(file.name)}" onclick="event.stopPropagation()">`;
+      body.innerHTML = `<img src="${url}" alt="${esc(file.name)}" onclick="this.classList.toggle('zoomed')">`;
     } else if (type === "video") {
       body.innerHTML = `<video controls autoplay><source src="${url}">Your browser does not support video.</video>`;
     } else if (type === "audio") {
-      body.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:20px;padding:40px"><i class="fas fa-music" style="font-size:64px;color:var(--primary);opacity:.5"></i><audio controls autoplay style="width:80%;max-width:500px"><source src="${url}"></audio></div>`;
+      body.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:24px;padding:48px"><i class="fas fa-music" style="font-size:72px;color:var(--primary);opacity:.4;filter:drop-shadow(0 0 12px var(--primary-glow))"></i><audio controls autoplay style="width:80%;max-width:500px"><source src="${url}"></audio></div>`;
     } else if (type === "pdf") {
       body.innerHTML = `<iframe src="${url}#toolbar=1" title="PDF Preview"></iframe>`;
     } else if (type === "text" || isCodeFile(ext)) {
@@ -244,10 +323,10 @@ async function loadPreview(file) {
       const lang = getLanguage(ext);
       body.innerHTML = `<div class="code-wrapper"><pre><code class="${lang}">${escCode(text)}</code></pre></div>`;
     } else {
-      body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-2)"><i class="fas ${fileIcon(type)}" style="font-size:64px;margin-bottom:16px;opacity:.3"></i><h3>Preview not available</h3><p style="margin:8px 0">${esc(file.name)}</p><p>${fmtBytes(file.size)}</p><button class="btn btn-primary" onclick="downloadFile('${file.id}','${esc(file.name)}')"><i class="fas fa-download"></i> Download</button></div>`;
+      body.innerHTML = `<div style="text-align:center;padding:48px;color:var(--text-2)"><i class="fas ${fileIcon(type)}" style="font-size:72px;margin-bottom:20px;opacity:.2"></i><h3 style="margin-bottom:8px">Preview not available</h3><p style="margin:8px 0;font-size:13px">${esc(file.name)}</p><p style="color:var(--text-3);margin-bottom:20px">${fmtBytes(file.size)}</p><button class="btn btn-primary" onclick="downloadFile('${file.id}','${esc(file.name)}')"><i class="fas fa-download"></i> Download</button></div>`;
     }
   } catch (e) {
-    body.innerHTML = `<div style="text-align:center;padding:40px;color:var(--danger)"><i class="fas fa-exclamation-circle" style="font-size:48px;margin-bottom:12px"></i><p>Preview failed: ${e.message}</p></div>`;
+    body.innerHTML = `<div style="text-align:center;padding:48px;color:var(--danger)"><i class="fas fa-exclamation-circle" style="font-size:52px;margin-bottom:16px;opacity:.6"></i><p>Preview failed: ${e.message}</p></div>`;
   }
 }
 
@@ -284,13 +363,13 @@ function showContext(e, type, id) {
     html = `<button class="ctx-item" onclick="previewFile('${id}')"><i class="fas fa-eye"></i>Preview</button>
             <button class="ctx-item" onclick="downloadFile('${id}','')"><i class="fas fa-download"></i>Download</button>
             <div class="ctx-divider"></div>
-            <button class="ctx-item" onclick="showRename('file','${id}')"><i class="fas fa-edit"></i>Rename</button>
+            <button class="ctx-item" onclick="showRename('file','${id}')"><i class="fas fa-edit"></i>Rename<span class="shortcut">F2</span></button>
             <button class="ctx-item" onclick="showMoveModal(['${id}'],'file')"><i class="fas fa-arrows-alt"></i>Move to</button>
             <button class="ctx-item" onclick="copyFile('${id}')"><i class="fas fa-copy"></i>Make a copy</button>
             <button class="ctx-item" onclick="toggleStar('${id}')"><i class="fas fa-star"></i>Star</button>
             <div class="ctx-divider"></div>
             <button class="ctx-item" onclick="showInfo('${id}')"><i class="fas fa-info-circle"></i>Details</button>
-            <button class="ctx-item danger" onclick="trashFile('${id}')"><i class="fas fa-trash"></i>Move to Trash</button>`;
+            <button class="ctx-item danger" onclick="trashFile('${id}')"><i class="fas fa-trash"></i>Move to Trash<span class="shortcut">Del</span></button>`;
   } else if (type === "folder") {
     html = `<button class="ctx-item" onclick="navFolder('${id}')"><i class="fas fa-folder-open"></i>Open</button>
             <div class="ctx-divider"></div>
@@ -304,7 +383,7 @@ function showContext(e, type, id) {
   show("context-menu");
 
   let x = e.clientX, y = e.clientY;
-  const mw = menu.offsetWidth || 180, mh = menu.offsetHeight || 200;
+  const mw = menu.offsetWidth || 200, mh = menu.offsetHeight || 200;
   if (x + mw > window.innerWidth) x = window.innerWidth - mw - 8;
   if (y + mh > window.innerHeight) y = window.innerHeight - mh - 8;
   menu.style.left = x + "px"; menu.style.top = y + "px";
@@ -365,7 +444,8 @@ async function restoreFile(id) {
 }
 
 async function permDelete(id) {
-  if (!confirm("Delete forever? This cannot be undone.")) return;
+  const ok = await customConfirm("Delete Forever", "This file will be permanently deleted. This action cannot be undone.", "Delete Forever");
+  if (!ok) return;
   try {
     const r = await fetch(`${API}/files/${id}?permanent=true`, { method: "DELETE", credentials: "include" });
     if ((await r.json()).success) { toast("Permanently deleted", "success"); loadFiles(); }
@@ -374,7 +454,8 @@ async function permDelete(id) {
 }
 
 async function emptyTrash() {
-  if (!confirm("Empty trash? All items will be permanently deleted.")) return;
+  const ok = await customConfirm("Empty Trash", "All items in trash will be permanently deleted. This cannot be undone.", "Empty Trash");
+  if (!ok) return;
   try {
     const r = await fetch(`${API}/files/empty-trash`, { method: "POST", credentials: "include" });
     const d = await r.json();
@@ -405,13 +486,13 @@ async function showInfo(id) {
     if (d.success) {
       const f = d.file;
       el("info-content").innerHTML = `
-        <div style="display:grid;grid-template-columns:100px 1fr;gap:8px;font-size:13px">
-          <span style="color:var(--text-2)">Name</span><span>${esc(f.name)}</span>
-          <span style="color:var(--text-2)">Size</span><span>${fmtBytes(f.size)}</span>
-          <span style="color:var(--text-2)">Type</span><span>${f.mimeType || f.type}</span>
-          <span style="color:var(--text-2)">Uploaded</span><span>${new Date(f.uploadDate).toLocaleString()}</span>
-          <span style="color:var(--text-2)">Location</span><span>${d.folder?.name || "Root"}</span>
-          <span style="color:var(--text-2)">Starred</span><span>${f.starred ? "Yes" : "No"}</span>
+        <div style="display:grid;grid-template-columns:110px 1fr;gap:10px;font-size:13px">
+          <span style="color:var(--text-2);font-weight:500">Name</span><span style="font-weight:600">${esc(f.name)}</span>
+          <span style="color:var(--text-2);font-weight:500">Size</span><span>${fmtBytes(f.size)}</span>
+          <span style="color:var(--text-2);font-weight:500">Type</span><span>${f.mimeType || f.type}</span>
+          <span style="color:var(--text-2);font-weight:500">Uploaded</span><span>${new Date(f.uploadDate).toLocaleString()}</span>
+          <span style="color:var(--text-2);font-weight:500">Location</span><span>${d.folder?.name || "Root"}</span>
+          <span style="color:var(--text-2);font-weight:500">Starred</span><span>${f.starred ? "⭐ Yes" : "No"}</span>
         </div>`;
       show("info-modal");
     }
@@ -449,7 +530,8 @@ async function createFolder() {
 function navFolder(id) { currentView = "files"; updateNav("files"); currentFolder = id; loadFiles(id); }
 
 async function deleteFolder(id) {
-  if (!confirm("Delete folder and all contents?")) return;
+  const ok = await customConfirm("Delete Folder", "This folder and all its contents will be permanently deleted.", "Delete Folder");
+  if (!ok) return;
   try {
     const r = await fetch(`${API}/folders/${id}`, { method: "DELETE", credentials: "include" });
     if ((await r.json()).success) { toast("Folder deleted", "success"); loadFiles(); }
@@ -461,10 +543,32 @@ async function deleteFolder(id) {
 function showRename(type, id) {
   hideContext();
   renameTarget = { type, id };
-  el("rename-input").value = "";
-  el("rename-input").placeholder = type === "folder" ? "New folder name" : "New file name";
+
+  // Pre-fill current name
+  let currentName = "";
+  if (type === "file") {
+    const file = currentFiles.find(f => f.id === id);
+    if (file) currentName = file.name;
+  } else {
+    const folder = currentFolders.find(f => f.id === id);
+    if (folder) currentName = folder.name;
+  }
+
+  const input = el("rename-input");
+  input.value = currentName;
+  input.placeholder = type === "folder" ? "New folder name" : "New file name";
   show("rename-modal");
-  el("rename-input").focus();
+
+  // Auto-select name without extension for files
+  setTimeout(() => {
+    input.focus();
+    if (type === "file" && currentName.includes(".")) {
+      const dotIndex = currentName.lastIndexOf(".");
+      input.setSelectionRange(0, dotIndex);
+    } else {
+      input.select();
+    }
+  }, 100);
 }
 
 async function doRename() {
@@ -473,7 +577,7 @@ async function doRename() {
   const url = renameTarget.type === "folder" ? `${API}/folders/${renameTarget.id}/rename` : `${API}/files/${renameTarget.id}/rename`;
   try {
     const r = await fetch(url, { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
-    if ((await r.json()).success) { closeModal("rename-modal"); toast("Renamed", "success"); loadFiles(); }
+    if ((await r.json()).success) { closeModal("rename-modal"); toast("Renamed successfully", "success"); loadFiles(); }
   } catch (e) { toast("Rename failed", "error"); }
 }
 
@@ -574,7 +678,11 @@ function toggleView() {
   renderFolders(currentFolders); renderFiles(currentFiles);
 }
 
-function refreshFiles() { loadFiles(); toast("Refreshed", "info"); }
+function refreshFiles() {
+  const btn = event?.target?.closest?.(".btn-icon");
+  if (btn) { btn.style.transform = "rotate(360deg)"; btn.style.transition = "transform .5s ease"; setTimeout(() => { btn.style.transform = ""; }, 500); }
+  loadFiles(); toast("Refreshed", "info");
+}
 
 // ==================== DRAG & DROP ====================
 function setupDragDrop() {
@@ -591,10 +699,21 @@ function setupDragDrop() {
 // ==================== KEYBOARD ====================
 function setupKeys() {
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") { closePreview(); closeModal("folder-modal"); closeModal("rename-modal"); closeModal("move-modal"); closeModal("info-modal"); hideContext(); clearSelection(); }
+    // Don't trigger shortcuts when typing in inputs
+    const tag = e.target.tagName;
+    const isInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+    if (e.key === "Escape") {
+      closePreview(); closeModal("folder-modal"); closeModal("rename-modal"); closeModal("move-modal"); closeModal("info-modal"); closeModal("shortcuts-modal"); cancelConfirm(); hideContext(); clearSelection();
+    }
+
+    if (isInput) return;
+
     if ((e.ctrlKey || e.metaKey) && e.key === "u") { e.preventDefault(); el("file-upload").click(); }
     if ((e.ctrlKey || e.metaKey) && e.key === "f") { e.preventDefault(); el("search-input").focus(); }
     if (e.key === "Delete" && selectedItems.size) bulkAction("trash");
+    if (e.key === "?" || (e.shiftKey && e.key === "/")) { e.preventDefault(); showShortcutsModal(); }
+
     // Preview navigation
     if (el("preview-modal") && !el("preview-modal").classList.contains("hidden")) {
       if (e.key === "ArrowRight") previewNav(1);
@@ -650,7 +769,7 @@ function updateStorage(bytes) {
 function toast(msg, type = "info") {
   const c = el("toast-container"), icons = { success: "fa-check-circle", error: "fa-exclamation-circle", warning: "fa-exclamation-triangle", info: "fa-info-circle" };
   const t = document.createElement("div"); t.className = `toast ${type}`;
-  t.innerHTML = `<i class="fas ${icons[type]}"></i><span>${msg}</span><button class="toast-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>`;
+  t.innerHTML = `<i class="fas ${icons[type]}"></i><span>${msg}</span><button class="toast-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button><div class="toast-progress" style="color:${type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--danger)' : type === 'warning' ? 'var(--warning)' : 'var(--primary)'}"></div>`;
   c.appendChild(t);
-  setTimeout(() => { t.style.animation = "slideOut .3s forwards"; setTimeout(() => t.remove(), 300); }, 3500);
+  setTimeout(() => { t.style.animation = "toast-out .3s forwards"; setTimeout(() => t.remove(), 300); }, 3500);
 }

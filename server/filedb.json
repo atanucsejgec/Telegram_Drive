@@ -11,7 +11,7 @@
         "chatId": "-1004409990919",
         "uploadDate": "2026-07-07T23:55:44.439Z",
         "type": "image",
-        "starred": false,
+        "starred": true,
         "trashed": false
       },
       {
@@ -23,6 +23,32 @@
         "messageId": 5,
         "chatId": "-1004409990919",
         "uploadDate": "2026-07-07T23:57:32.373Z",
+        "type": "image",
+        "starred": false,
+        "trashed": false
+      },
+      {
+        "id": "mrbbhc9q6z8hyyst7",
+        "name": "Screenshot 2026-06-02 094443.png",
+        "size": 20151,
+        "mimeType": "image/png",
+        "folderId": "mrbbgby2wprnftlov",
+        "messageId": 6,
+        "chatId": "-1004409990919",
+        "uploadDate": "2026-07-08T00:05:45.950Z",
+        "type": "image",
+        "starred": false,
+        "trashed": false
+      },
+      {
+        "id": "mrbbz4n1er47cngkz",
+        "name": "Screenshot 2026-05-10 145115.png",
+        "size": 109013,
+        "mimeType": "image/png",
+        "folderId": "root",
+        "messageId": 7,
+        "chatId": "-1004409990919",
+        "uploadDate": "2026-07-08T00:19:35.869Z",
         "type": "image",
         "starred": false,
         "trashed": false
@@ -42,6 +68,13 @@
         "parentId": "root",
         "createdDate": "2026-07-07T23:57:12.265Z",
         "color": "#ffab00"
+      },
+      {
+        "id": "mrbbgby2wprnftlov",
+        "name": "Drive",
+        "parentId": "root",
+        "createdDate": "2026-07-08T00:04:58.874Z",
+        "color": "#2196f3"
       }
     ]
   }
