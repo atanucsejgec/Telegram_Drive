@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <script type="module" crossorigin src="./assets/index-D1-7-G21.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-TnCCgC-8.css">
+  <script type="module" crossorigin src="./assets/index-mNqkQvML.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-KBvOdWz-.css">
 </head>
 
 <body>
@@ -26,113 +26,120 @@
         </div>
     </div>
 
+    <!-- Floating Help Button -->
+    <button id="help-trigger-btn" class="help-trigger-btn hidden" onclick="window.toggleHelpDrawer()" title="Help & Guide">
+        <i class="fas fa-ellipsis-v"></i>
+    </button>
+
+    <!-- Help Drawer -->
+    <div id="help-drawer" class="help-drawer">
+        <button class="drawer-close" onclick="window.toggleHelpDrawer()"><i class="fas fa-times"></i></button>
+        <div class="drawer-content">
+            <div>
+                <h3><i class="fas fa-book-open"></i> Setup Guide</h3>
+                <div class="guide-slider">
+                    <div class="guide-slides">
+                        <!-- Slide 1 -->
+                        <div class="guide-slide">
+                            <h4>1. Obtain API Credentials</h4>
+                            <p>Go to <a href="https://my.telegram.org" target="_blank" style="color: var(--primary); text-decoration: underline;">my.telegram.org</a>, log in, select <strong>API development tools</strong>, and create an app to get your <strong>API ID</strong> and <strong>API Hash</strong>.</p>
+                        </div>
+                        <!-- Slide 2 -->
+                        <div class="guide-slide">
+                            <h4>2. Select Login Type</h4>
+                            <p>Choose <strong>User Phone</strong> to run as a personal user bot (saves files in "Saved Messages"), or select <strong>Bot Token</strong> to run as a public bot client (saves files in a channel).</p>
+                        </div>
+                        <!-- Slide 3 -->
+                        <div class="guide-slide">
+                            <h4>3. Configure Channel (For Bots)</h4>
+                            <p>If using a Bot Token, you must create a Telegram Channel, add your bot as an <strong>Administrator</strong>, and grant it permissions to <strong>Post, Edit, and Delete Messages</strong>.</p>
+                        </div>
+                        <!-- Slide 4 -->
+                        <div class="guide-slide">
+                            <h4>4. Run Serverless Drive</h4>
+                            <p>Enter your API details, submit the login form, and enjoy unlimited cloud storage powered entirely client-side using Telegram's MTProto WebSockets!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="guide-controls">
+                <div style="display: flex; gap: 6px;">
+                    <button class="btn-icon" onclick="window.moveGuide(-1)" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border);"><i class="fas fa-chevron-left" style="font-size: 11px;"></i></button>
+                    <button class="btn-icon" onclick="window.moveGuide(1)" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border);"><i class="fas fa-chevron-right" style="font-size: 11px;"></i></button>
+                </div>
+                <div class="guide-dots">
+                    <span class="guide-dot active" onclick="window.setGuide(0)"></span>
+                    <span class="guide-dot" onclick="window.setGuide(1)"></span>
+                    <span class="guide-dot" onclick="window.setGuide(2)"></span>
+                    <span class="guide-dot" onclick="window.setGuide(3)"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Auth -->
     <div id="auth-screen" class="auth-screen hidden">
         <div class="auth-orb auth-orb-1"></div>
         <div class="auth-orb auth-orb-2"></div>
         <div class="auth-orb auth-orb-3"></div>
         <div class="auth-container">
-            <!-- Column 1: Setup Guide Slider -->
-            <div class="auth-guide-side">
-                <div>
-                    <h3><i class="fas fa-book-open"></i> Setup Guide</h3>
-                    <div class="guide-slider">
-                        <div class="guide-slides">
-                            <!-- Slide 1 -->
-                            <div class="guide-slide">
-                                <h4>1. Obtain API Credentials</h4>
-                                <p>Go to <a href="https://my.telegram.org" target="_blank" style="color: var(--primary); text-decoration: underline;">my.telegram.org</a>, log in, select <strong>API development tools</strong>, and create an app to get your <strong>API ID</strong> and <strong>API Hash</strong>.</p>
-                            </div>
-                            <!-- Slide 2 -->
-                            <div class="guide-slide">
-                                <h4>2. Select Login Type</h4>
-                                <p>Choose <strong>User Phone</strong> to run as a personal user bot (saves files in "Saved Messages"), or select <strong>Bot Token</strong> to run as a public bot client (saves files in a channel).</p>
-                            </div>
-                            <!-- Slide 3 -->
-                            <div class="guide-slide">
-                                <h4>3. Configure Channel (For Bots)</h4>
-                                <p>If using a Bot Token, you must create a Telegram Channel, add your bot as an <strong>Administrator</strong>, and grant it permissions to <strong>Post, Edit, and Delete Messages</strong>.</p>
-                            </div>
-                            <!-- Slide 4 -->
-                            <div class="guide-slide">
-                                <h4>4. Run Serverless Drive</h4>
-                                <p>Enter your API details, submit the login form, and enjoy unlimited cloud storage powered entirely client-side using Telegram's MTProto WebSockets!</p>
-                            </div>
-                        </div>
+            <div class="auth-header">
+                <div class="auth-logo"><i class="fab fa-telegram"></i></div>
+                <h1>Telegram Drive</h1>
+                <p>Unlimited cloud storage, powered by Telegram</p>
+            </div>
+            <div class="login-tabs" style="display: flex; gap: 4px; margin-bottom: 20px; background: rgba(255,255,255,0.05); padding: 4px; border-radius: 8px;">
+                <button class="tab-btn active" id="tab-user" onclick="window.setLoginMethod('user')" style="flex: 1; padding: 8px; border: none; background: transparent; color: var(--text-2); cursor: pointer; border-radius: 6px; font-weight: 600; font-size: 13px; transition: all 0.2s;">User Phone</button>
+                <button class="tab-btn" id="tab-bot" onclick="window.setLoginMethod('bot')" style="flex: 1; padding: 8px; border: none; background: transparent; color: var(--text-2); cursor: pointer; border-radius: 6px; font-weight: 600; font-size: 13px; transition: all 0.2s;">Bot Token</button>
+            </div>
+            <div id="phone-step" class="auth-step">
+                <div id="api-credentials-group">
+                    <div class="input-group"><label>Telegram API ID</label>
+                        <input type="text" id="api-id-input" placeholder="e.g. 1234567">
+                    </div>
+                    <div class="input-group" style="margin-top:8px"><label>Telegram API Hash</label>
+                        <input type="text" id="api-hash-input" placeholder="e.g. abcdef1234567890abcdef1234567890">
                     </div>
                 </div>
-                <div class="guide-controls">
-                    <div style="display: flex; gap: 6px;">
-                        <button class="btn-icon" onclick="window.moveGuide(-1)" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border);"><i class="fas fa-chevron-left" style="font-size: 11px;"></i></button>
-                        <button class="btn-icon" onclick="window.moveGuide(1)" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border);"><i class="fas fa-chevron-right" style="font-size: 11px;"></i></button>
+                
+                <!-- User Phone Fields -->
+                <div id="user-login-fields" style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                    <div class="input-group"><label>Phone Number</label>
+                        <div class="phone-input"><span>+</span>
+                            <input type="tel" id="phone-input" placeholder="1234567890">
+                        </div>
                     </div>
-                    <div class="guide-dots">
-                        <span class="guide-dot active" onclick="window.setGuide(0)"></span>
-                        <span class="guide-dot" onclick="window.setGuide(1)"></span>
-                        <span class="guide-dot" onclick="window.setGuide(2)"></span>
-                        <span class="guide-dot" onclick="window.setGuide(3)"></span>
+                    <button class="btn btn-primary btn-full" id="send-code-btn" style="margin-top:16px"
+                        onclick="window.sendCode()"><i class="fas fa-paper-plane"></i> Send Code</button>
+                </div>
+
+                <!-- Bot Token Fields -->
+                <div id="bot-login-fields" style="display:none; flex-direction:column; gap:8px; margin-top:8px;">
+                    <div class="input-group"><label>Bot Token</label>
+                        <input type="text" id="bot-token-input" placeholder="e.g. 123456789:ABCdefGhI...">
                     </div>
+                    <div class="input-group" style="margin-top:8px"><label>Channel ID</label>
+                        <input type="text" id="channel-id-input" placeholder="e.g. -1004409990919">
+                    </div>
+                    <button class="btn btn-primary btn-full" id="bot-login-btn" style="margin-top:16px"
+                        onclick="window.loginAsBot()"><i class="fas fa-robot"></i> Login as Bot</button>
                 </div>
             </div>
-
-            <!-- Column 2: Login Forms -->
-            <div class="auth-form-side">
-                <div class="auth-header">
-                    <div class="auth-logo"><i class="fab fa-telegram"></i></div>
-                    <h1>Telegram Drive</h1>
-                    <p>Unlimited cloud storage, powered by Telegram</p>
+            <div id="code-step" class="auth-step hidden">
+                <div class="input-group"><label>Verification Code</label>
+                    <input type="text" id="code-input" placeholder="12345" maxlength="5">
                 </div>
-                <div class="login-tabs" style="display: flex; gap: 4px; margin-bottom: 20px; background: rgba(255,255,255,0.05); padding: 4px; border-radius: 8px;">
-                    <button class="tab-btn active" id="tab-user" onclick="window.setLoginMethod('user')" style="flex: 1; padding: 8px; border: none; background: transparent; color: var(--text-2); cursor: pointer; border-radius: 6px; font-weight: 600; font-size: 13px; transition: all 0.2s;">User Phone</button>
-                    <button class="tab-btn" id="tab-bot" onclick="window.setLoginMethod('bot')" style="flex: 1; padding: 8px; border: none; background: transparent; color: var(--text-2); cursor: pointer; border-radius: 6px; font-weight: 600; font-size: 13px; transition: all 0.2s;">Bot Token</button>
+                <div id="password-group" class="input-group hidden"><label>2FA Password</label>
+                    <input type="password" id="password-input" placeholder="Password">
                 </div>
-                <div id="phone-step" class="auth-step">
-                    <div id="api-credentials-group">
-                        <div class="input-group"><label>Telegram API ID</label>
-                            <input type="text" id="api-id-input" placeholder="e.g. 1234567">
-                        </div>
-                        <div class="input-group" style="margin-top:8px"><label>Telegram API Hash</label>
-                            <input type="text" id="api-hash-input" placeholder="e.g. abcdef1234567890abcdef1234567890">
-                        </div>
-                    </div>
-                    
-                    <!-- User Phone Fields -->
-                    <div id="user-login-fields" style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-                        <div class="input-group"><label>Phone Number</label>
-                            <div class="phone-input"><span>+</span>
-                                <input type="tel" id="phone-input" placeholder="1234567890">
-                            </div>
-                        </div>
-                        <button class="btn btn-primary btn-full" id="send-code-btn" style="margin-top:16px"
-                            onclick="window.sendCode()"><i class="fas fa-paper-plane"></i> Send Code</button>
-                    </div>
-
-                    <!-- Bot Token Fields -->
-                    <div id="bot-login-fields" style="display:none; flex-direction:column; gap:8px; margin-top:8px;">
-                        <div class="input-group"><label>Bot Token</label>
-                            <input type="text" id="bot-token-input" placeholder="e.g. 123456789:ABCdefGhI...">
-                        </div>
-                        <div class="input-group" style="margin-top:8px"><label>Channel ID</label>
-                            <input type="text" id="channel-id-input" placeholder="e.g. -1004409990919">
-                        </div>
-                        <button class="btn btn-primary btn-full" id="bot-login-btn" style="margin-top:16px"
-                            onclick="window.loginAsBot()"><i class="fas fa-robot"></i> Login as Bot</button>
-                    </div>
-                </div>
-                <div id="code-step" class="auth-step hidden">
-                    <div class="input-group"><label>Verification Code</label>
-                        <input type="text" id="code-input" placeholder="12345" maxlength="5">
-                    </div>
-                    <div id="password-group" class="input-group hidden"><label>2FA Password</label>
-                        <input type="password" id="password-input" placeholder="Password">
-                    </div>
-                    <button class="btn btn-primary btn-full" id="verify-code-btn" onclick="verifyCode()"><i
-                            class="fas fa-check"></i> Verify</button>
-                    <button class="btn btn-ghost btn-full" onclick="backToPhone()" style="margin-top:8px"><i
-                            class="fas fa-arrow-left"></i> Back</button>
-                </div>
-                <div id="auth-error" class="error-msg hidden"></div>
+                <button class="btn btn-primary btn-full" id="verify-code-btn" onclick="verifyCode()"><i
+                        class="fas fa-check"></i> Verify</button>
+                <button class="btn btn-ghost btn-full" onclick="backToPhone()" style="margin-top:8px"><i
+                        class="fas fa-arrow-left"></i> Back</button>
             </div>
+            <div id="auth-error" class="error-msg hidden"></div>
+        </div>
+    </div>
         </div>
     </div>
 
