@@ -5,6 +5,7 @@ import { computeCheck } from "telegram/Password";
 import { Buffer } from "buffer";
 
 let client = null;
+let targetPeer = "me";
 let currentUser = null;
 let currentFolder = "root";
 let currentView = "files";
@@ -76,21 +77,189 @@ function initCredentialsUI() {
     if (creds.apiId) el("api-id-input").value = creds.apiId;
     if (creds.apiHash) el("api-hash-input").value = creds.apiHash;
   }
+  
+  const savedBotToken = localStorage.getItem("tgDriveBotToken");
+  const savedChannelId = localStorage.getItem("tgDriveChannelId");
+  if (savedBotToken) el("bot-token-input").value = savedBotToken;
+  if (savedChannelId) el("channel-id-input").value = savedChannelId;
+}
+
+function setLoginMethod(method) {
+  const tabUser = document.getElementById("tab-user");
+  const tabBot = document.getElementById("tab-bot");
+  const userFields = document.getElementById("user-login-fields");
+  const botFields = document.getElementById("bot-login-fields");
+  
+  if (method === "user") {
+    tabUser.classList.add("active");
+    tabBot.classList.remove("active");
+    userFields.style.display = "flex";
+    botFields.style.display = "none";
+  } else {
+    tabUser.classList.remove("active");
+    tabBot.classList.add("active");
+    userFields.style.display = "none";
+    botFields.style.display = "flex";
+  }
+}
+
+function parseChannelId(id) {
+  if (!id) return null;
+  const clean = id.trim();
+  if (/^-?\d+$/.test(clean)) {
+    try {
+      return BigInt(clean);
+    } catch (e) {
+      return clean;
+    }
+  }
+  return clean;
+}
+
+async function resolveTargetPeer() {
+  const sessionType = localStorage.getItem("tgDriveSessionType") || "user";
+  if (sessionType === "bot") {
+    const channelId = localStorage.getItem("tgDriveChannelId");
+    if (channelId) {
+      try {
+        const parsedId = parseChannelId(channelId);
+        targetPeer = await client.getEntity(parsedId);
+        console.log("Resolved target channel peer:", targetPeer);
+        return;
+      } catch (e) {
+        console.error("Could not resolve target channel peer:", e);
+        toast("Could not access storage channel", "error");
+      }
+    }
+  }
+  targetPeer = "me";
+}
+
+async function loginAsBot() {
+  const botToken = el("bot-token-input").value.trim();
+  const channelId = el("channel-id-input").value.trim();
+  if (!botToken || !channelId) {
+    return showErr("Bot Token and Channel ID are required");
+  }
+  
+  const creds = getApiCredentials();
+  let apiId = creds.apiId;
+  let apiHash = creds.apiHash;
+  
+  if (!creds.preconfigured) {
+    const idInput = el("api-id-input").value.trim();
+    const hashInput = el("api-hash-input").value.trim();
+    if (!idInput || !hashInput) {
+      return showErr("Please enter your Telegram API ID and API Hash");
+    }
+    apiId = parseInt(idInput);
+    apiHash = hashInput;
+    
+    localStorage.setItem("tgDriveApiId", idInput);
+    localStorage.setItem("tgDriveApiHash", hashInput);
+  }
+  
+  const btn = el("bot-login-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Authenticating...';
+  
+  try {
+    client = new TelegramClient(new StringSession(""), apiId, apiHash, {
+      connectionRetries: 5,
+      useWSS: true
+    });
+    await client.start({
+      botAuthToken: botToken
+    });
+    
+    try {
+      const parsedId = parseChannelId(channelId);
+      await client.getEntity(parsedId);
+    } catch (err) {
+      throw new Error("Could not access the Channel. Make sure the Channel ID is correct and the Bot is added as an administrator with posting rights.");
+    }
+    
+    const me = await client.getMe();
+    const sessionString = client.session.save();
+    localStorage.setItem("tgDriveSession", sessionString);
+    localStorage.setItem("tgDriveSessionType", "bot");
+    localStorage.setItem("tgDriveBotToken", botToken);
+    localStorage.setItem("tgDriveChannelId", channelId);
+    
+    currentUser = {
+      id: me.id.toString(),
+      name: me.firstName + (me.lastName ? " " + me.lastName : "") + " (Bot)",
+      phone: "Channel Storage"
+    };
+    
+    toast("Authenticated as Bot successfully", "success");
+    showApp();
+    await resolveTargetPeer();
+    await loadDBFromTelegram();
+    loadFiles();
+  } catch (e) {
+    console.error(e);
+    showErr(e.message || "Bot login failed");
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fas fa-robot"></i> Login as Bot';
 }
 
 // ==================== DATABASE ON TELEGRAM SYNC ====================
 async function loadDBFromTelegram() {
   try {
-    const messages = await client.getMessages("me", { limit: 50 });
-    const dbMsg = messages.find(m => m.message && m.message.includes("#TelegramDriveDatabase"));
+    let dbMsg = null;
+    let pinnedMsgId = null;
+
+    // 1. Try to find the database message via the pinned message in a channel (crucial for Bots since they cannot read channel history)
+    if (targetPeer !== "me") {
+      try {
+        const fullChannel = await client.invoke(
+          new Api.channels.GetFullChannel({
+            channel: targetPeer
+          })
+        );
+        pinnedMsgId = fullChannel.fullChat?.pinnedMsgId;
+        console.log("Fetched pinned message ID from channel:", pinnedMsgId);
+      } catch (err) {
+        console.log("Could not get channel pinned message ID:", err);
+      }
+    }
+
+    if (pinnedMsgId) {
+      try {
+        const msgs = await client.getMessages(targetPeer, { ids: [pinnedMsgId] });
+        if (msgs?.[0] && msgs[0].message && msgs[0].message.includes("#TelegramDriveDatabase")) {
+          dbMsg = msgs[0];
+          console.log("Found database in pinned message:", dbMsg.id);
+        }
+      } catch (err) {
+        console.warn("Could not retrieve pinned message content:", err);
+      }
+    }
+
+    // 2. Fall back to searching history (works for User sessions)
+    if (!dbMsg) {
+      try {
+        const messages = await client.getMessages(targetPeer, { limit: 50 });
+        dbMsg = messages.find(m => m.message && m.message.includes("#TelegramDriveDatabase"));
+        if (dbMsg) {
+          console.log("Found database in history search. Message ID:", dbMsg.id);
+        }
+      } catch (err) {
+        console.warn("Could not fetch messages history (expected for Bots in channels):", err);
+      }
+    }
+
     if (dbMsg) {
-      console.log("Found database message ID:", dbMsg.id);
       dbMessageId = dbMsg.id;
       const buffer = await client.downloadMedia(dbMsg, {});
       if (buffer) {
         const jsonText = new TextDecoder().decode(buffer);
         fileDatabase = JSON.parse(jsonText);
         console.log("Database loaded from Telegram:", fileDatabase);
+      } else {
+        throw new Error("Could not download database media");
       }
     } else {
       console.log("No database message found. Initializing new database...");
@@ -114,7 +283,7 @@ async function saveDBToTelegram() {
     const buffer = Buffer.from(uint8Array.buffer, uint8Array.byteOffset, uint8Array.byteLength);
     const dbFile = new CustomFile("filedb.json", buffer.length, "", buffer);
     
-    const result = await client.sendFile("me", {
+    const result = await client.sendFile(targetPeer, {
       file: dbFile,
       caption: `#TelegramDriveDatabase\nThis message stores your Telegram Drive database. Do not delete it.`,
       forceDocument: true
@@ -123,9 +292,19 @@ async function saveDBToTelegram() {
     const oldId = dbMessageId;
     dbMessageId = result.id;
     
+    // Pin the new database message in the channel (essential for bots to find it)
+    if (targetPeer !== "me") {
+      try {
+        await client.pinMessage(targetPeer, result.id, { notify: false });
+        console.log("Pinned new database message:", result.id);
+      } catch (err) {
+        console.warn("Could not pin database message:", err);
+      }
+    }
+    
     if (oldId) {
       try {
-        await client.deleteMessages("me", [oldId], { revoke: true });
+        await client.deleteMessages(targetPeer, [oldId], { revoke: true });
       } catch (err) {
         console.warn("Could not delete old database message:", err);
       }
@@ -169,7 +348,7 @@ async function getFileObjectUrl(fileId, forThumbnail = false) {
     if (!file) return null;
 
     try {
-      const messages = await client.getMessages("me", { ids: [file.messageId] });
+      const messages = await client.getMessages(targetPeer, { ids: [file.messageId] });
       if (!messages?.[0]) throw new Error("Message not found on Telegram");
 
       const message = messages[0];
@@ -183,7 +362,7 @@ async function getFileObjectUrl(fileId, forThumbnail = false) {
       if (!buffer) throw new Error("Download failed");
       
       const mime = getMimeType(file.name, file.mimeType);
-      const rawUint8 = new Uint8Array(buffer);
+      const rawUint8 = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
       const blob = new Blob([rawUint8], { type: mime });
       const url = URL.createObjectURL(blob);
       objectUrlCache.set(cacheKey, url);
@@ -249,12 +428,14 @@ async function checkAuth() {
       await client.connect();
       const me = await client.getMe();
       if (me) {
+        const isBot = localStorage.getItem("tgDriveSessionType") === "bot";
         currentUser = {
           id: me.id.toString(),
-          name: me.firstName + (me.lastName ? " " + me.lastName : ""),
-          phone: me.phone ? "+" + me.phone : ""
+          name: me.firstName + (me.lastName ? " " + me.lastName : "") + (isBot ? " (Bot)" : ""),
+          phone: isBot ? "Channel Storage" : (me.phone ? "+" + me.phone : "")
         };
         showApp();
+        await resolveTargetPeer();
         await loadDBFromTelegram();
         loadFiles();
         toast(`Welcome back, ${currentUser.name}!`, "success");
@@ -376,6 +557,9 @@ async function verifyCode() {
     const me = await client.getMe();
     const sessionString = client.session.save();
     localStorage.setItem("tgDriveSession", sessionString);
+    localStorage.setItem("tgDriveSessionType", "user");
+    localStorage.removeItem("tgDriveBotToken");
+    localStorage.removeItem("tgDriveChannelId");
     
     currentUser = {
       id: me.id.toString(),
@@ -385,6 +569,7 @@ async function verifyCode() {
     
     toast(`Welcome, ${currentUser.name}!`, "success");
     showApp();
+    await resolveTargetPeer();
     await loadDBFromTelegram();
     loadFiles();
   } catch (e) {
@@ -413,6 +598,9 @@ async function logout() {
     }
   } catch (e) {}
   localStorage.removeItem("tgDriveSession");
+  localStorage.removeItem("tgDriveSessionType");
+  localStorage.removeItem("tgDriveBotToken");
+  localStorage.removeItem("tgDriveChannelId");
   currentUser = null;
   client = null;
   showAuthScreen();
@@ -480,6 +668,8 @@ async function loadFiles(folderId) {
     folders.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 
     const totalSize = fileDatabase.files.filter(f => !f.trashed).reduce((s, f) => s + (f.size || 0), 0);
+    currentFiles = files;
+    currentFolders = folders;
     allFiles = fileDatabase.files;
 
     const breadcrumb = [];
@@ -591,7 +781,7 @@ async function handleUpload(event) {
       const buffer = Buffer.from(arrayBuffer);
       const customFile = new CustomFile(f.name, f.size, "", buffer);
       
-      const result = await client.sendFile("me", {
+      const result = await client.sendFile(targetPeer, {
         file: customFile,
         caption: `🗂 TG-Drive | ${f.name}`,
         forceDocument: true,
@@ -609,7 +799,7 @@ async function handleUpload(event) {
         mimeType: f.type || "application/octet-stream",
         folderId: currentFolder,
         messageId: result.id,
-        chatId: "me",
+        chatId: targetPeer === "me" ? "me" : targetPeer.id.toString(),
         uploadDate: new Date().toISOString(),
         starred: false,
         trashed: false,
@@ -809,7 +999,7 @@ async function bulkAction(action) {
           break;
         case "delete":
           try {
-            await client.deleteMessages("me", [file.messageId], { revoke: true });
+            await client.deleteMessages(targetPeer, [file.messageId], { revoke: true });
           } catch (e) {}
           fileDatabase.files = fileDatabase.files.filter(f => f.id !== id);
           break;
@@ -871,7 +1061,7 @@ async function permDelete(id) {
   const file = fileDatabase.files.find(f => f.id === id);
   if (file) {
     try {
-      await client.deleteMessages("me", [file.messageId], { revoke: true });
+      await client.deleteMessages(targetPeer, [file.messageId], { revoke: true });
     } catch (e) {
       console.error(e);
     }
@@ -890,7 +1080,7 @@ async function emptyTrash() {
   const trashedFiles = fileDatabase.files.filter(f => f.trashed);
   for (const file of trashedFiles) {
     try {
-      await client.deleteMessages("me", [file.messageId], { revoke: true });
+      await client.deleteMessages(targetPeer, [file.messageId], { revoke: true });
     } catch (e) {}
   }
   fileDatabase.files = fileDatabase.files.filter(f => !f.trashed);
@@ -999,7 +1189,7 @@ async function deleteFolder(id) {
   const filesToDelete = fileDatabase.files.filter(f => subIds.includes(f.folderId));
   for (const file of filesToDelete) {
     try {
-      await client.deleteMessages("me", [file.messageId], { revoke: true });
+      await client.deleteMessages(targetPeer, [file.messageId], { revoke: true });
     } catch (e) {}
   }
   
@@ -1277,6 +1467,8 @@ function toast(msg, type = "info") {
 }
 
 // ==================== EXPOSE GLOBAL CALLBACKS ====================
+window.setLoginMethod = setLoginMethod;
+window.loginAsBot = loginAsBot;
 window.sendCode = sendCode;
 window.verifyCode = verifyCode;
 window.backToPhone = backToPhone;

@@ -78,13 +78,13 @@ function getFileType(mime, name) {
   if (name) {
     const ext = name.split(".").pop().toLowerCase();
     const map = {
-      image: ["jpg","jpeg","png","gif","bmp","webp","svg","ico","tiff"],
-      video: ["mp4","mkv","avi","mov","wmv","flv","webm","m4v","3gp"],
-      audio: ["mp3","wav","flac","aac","ogg","m4a","wma","opus"],
+      image: ["jpg", "jpeg", "png", "gif", "bmp", "webp", "svg", "ico", "tiff"],
+      video: ["mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "3gp"],
+      audio: ["mp3", "wav", "flac", "aac", "ogg", "m4a", "wma", "opus"],
       pdf: ["pdf"],
-      document: ["doc","docx","xls","xlsx","ppt","pptx","odt","ods","odp","rtf"],
-      archive: ["zip","rar","7z","tar","gz","bz2","xz"],
-      text: ["txt","md","json","xml","html","css","js","ts","py","java","c","cpp","h","hpp","cs","go","rb","php","sql","yml","yaml","ini","cfg","log","sh","bat","ps1","jsx","tsx","vue","svelte","rs","kt","swift","dart","r","lua","pl","scala"]
+      document: ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf"],
+      archive: ["zip", "rar", "7z", "tar", "gz", "bz2", "xz"],
+      text: ["txt", "md", "json", "xml", "html", "css", "js", "ts", "py", "java", "c", "cpp", "h", "hpp", "cs", "go", "rb", "php", "sql", "yml", "yaml", "ini", "cfg", "log", "sh", "bat", "ps1", "jsx", "tsx", "vue", "svelte", "rs", "kt", "swift", "dart", "r", "lua", "pl", "scala"]
     };
     for (const [type, exts] of Object.entries(map)) {
       if (exts.includes(ext)) return type;
@@ -141,7 +141,7 @@ app.post("/api/auth/send-code", async (req, res) => {
     const tempId = "temp_" + generateId();
     clients[tempId] = { client, phoneNumber, phoneCodeHash: result.phoneCodeHash, createdAt: Date.now() };
     req.session.tempId = tempId;
-    req.session.save(() => {});
+    req.session.save(() => { });
     res.json({ success: true, sessionId: tempId });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -171,7 +171,7 @@ app.post("/api/auth/verify-code", async (req, res) => {
     req.session.userId = userId;
     req.session.userName = userName;
     req.session.userPhone = userPhone;
-    req.session.save(() => {});
+    req.session.save(() => { });
     clients[userId] = { client, connectedAt: Date.now() };
     delete clients[sessionId];
     initUserDB(userId);
@@ -194,7 +194,7 @@ app.post("/api/auth/restore-session", async (req, res) => {
     req.session.userId = userId;
     req.session.userName = userName;
     req.session.userPhone = userPhone;
-    req.session.save(() => {});
+    req.session.save(() => { });
     clients[userId] = { client, connectedAt: Date.now() };
     initUserDB(userId);
     res.json({ success: true, user: { id: userId, name: userName, phone: userPhone } });
@@ -215,8 +215,8 @@ app.get("/api/auth/status", async (req, res) => {
 
 app.post("/api/auth/logout", (req, res) => {
   const uid = req.session.userId;
-  if (uid && clients[uid]) { try { clients[uid].client.disconnect(); } catch (e) {} delete clients[uid]; }
-  req.session.destroy(() => {});
+  if (uid && clients[uid]) { try { clients[uid].client.disconnect(); } catch (e) { } delete clients[uid]; }
+  req.session.destroy(() => { });
   res.json({ success: true });
 });
 
@@ -488,9 +488,9 @@ app.post("/api/files/empty-trash", requireAuth, async (req, res) => {
       try {
         const peer = file.chatId === me.id.toString() ? "me" : await client.getEntity(file.chatId);
         await client.deleteMessages(peer, [file.messageId], { revoke: true });
-      } catch (e) {}
+      } catch (e) { }
     }
-  } catch (e) {}
+  } catch (e) { }
 
   userData.files = userData.files.filter(f => !f.trashed);
   saveDB();
@@ -587,7 +587,7 @@ app.post("/api/files/bulk", requireAuth, async (req, res) => {
           const me = await client.getMe();
           const peer = file.chatId === me.id.toString() ? "me" : await client.getEntity(file.chatId);
           await client.deleteMessages(peer, [file.messageId], { revoke: true });
-        } catch (e) {}
+        } catch (e) { }
         userData.files = userData.files.filter(f => f.id !== id);
         count++;
         break;
@@ -713,9 +713,9 @@ app.delete("/api/folders/:folderId", requireAuth, async (req, res) => {
       try {
         const peer = file.chatId === me.id.toString() ? "me" : await client.getEntity(file.chatId);
         await client.deleteMessages(peer, [file.messageId], { revoke: true });
-      } catch (e) {}
+      } catch (e) { }
     }
-  } catch (e) {}
+  } catch (e) { }
 
   userData.files = userData.files.filter(f => !allIds.includes(f.folderId));
   userData.folders = userData.folders.filter(f => !allIds.includes(f.id));
@@ -767,7 +767,7 @@ setInterval(() => {
   const now = Date.now();
   Object.keys(clients).forEach(k => {
     if (k.startsWith("temp_") && now - (clients[k].createdAt || 0) > 600000) {
-      try { clients[k].client.disconnect(); } catch (e) {}
+      try { clients[k].client.disconnect(); } catch (e) { }
       delete clients[k];
     }
   });
