@@ -688,6 +688,7 @@ async function loadFiles(folderId) {
     const hasContent = folders.length > 0 || files.length > 0;
     toggle("empty-state", !hasContent);
     toggle("folders-section", folders.length > 0 && currentView === "files");
+    toggle("topbar-new-folder", folders.length === 0 && currentView === "files");
     toggle("files-section", files.length > 0);
     toggle("trash-bar", currentView === "trash" && files.length > 0);
 
