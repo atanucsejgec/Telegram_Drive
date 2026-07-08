@@ -449,10 +449,10 @@ async function checkAuth() {
   showAuthScreen();
 }
 
-function showLoad() { show("loading-screen"); hide("auth-screen"); hide("app-screen"); }
-function showAuthScreen() { hide("loading-screen"); show("auth-screen"); hide("app-screen"); }
+function showLoad() { show("loading-screen"); hide("auth-screen"); hide("app-screen"); hide("help-trigger-btn"); el("help-drawer").classList.remove("open"); }
+function showAuthScreen() { hide("loading-screen"); show("auth-screen"); hide("app-screen"); show("help-trigger-btn"); }
 function showApp() {
-  hide("loading-screen"); hide("auth-screen"); show("app-screen");
+  hide("loading-screen"); hide("auth-screen"); show("app-screen"); hide("help-trigger-btn"); el("help-drawer").classList.remove("open");
   if (currentUser) {
     el("user-name").textContent = currentUser.name;
     el("user-phone").textContent = currentUser.phone;
@@ -1554,6 +1554,12 @@ document.addEventListener("click", (e) => {
   }
 });
 
+function toggleHelpDrawer() {
+  const drawer = el("help-drawer");
+  drawer.classList.toggle("open");
+}
+
 window.setGuide = setGuide;
 window.moveGuide = moveGuide;
+window.toggleHelpDrawer = toggleHelpDrawer;
 window.toggleUploadPanel = toggleUploadPanel;
