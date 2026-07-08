@@ -98,9 +98,14 @@
                 <div class="logo"><i class="fab fa-telegram"></i><span>TG Drive</span></div>
                 <button class="sidebar-close" onclick="toggleSidebar()"><i class="fas fa-times"></i></button>
             </div>
-            <button class="btn btn-primary btn-upload" onclick="document.getElementById('file-upload').click()">
-                <i class="fas fa-plus"></i> New Upload
-            </button>
+            <div style="display: flex; flex-direction: column; gap: 8px; margin: 14px 0 8px 0; flex-shrink: 0;">
+                <button class="btn btn-primary" onclick="document.getElementById('file-upload').click()" style="width: 100%; padding: 12px; font-size: 13px; justify-content: center; border-radius: var(--r-sm); box-shadow: 0 4px 12px var(--primary-glow);">
+                    <i class="fas fa-upload"></i> New Upload
+                </button>
+                <button class="btn btn-outline" onclick="window.showNewFolder()" style="width: 100%; padding: 11px; font-size: 13px; justify-content: center; border-radius: var(--r-sm);">
+                    <i class="fas fa-folder-plus"></i> New Folder
+                </button>
+            </div>
             <input type="file" id="file-upload" multiple hidden onchange="handleUpload(event)">
             <nav class="sidebar-nav">
                 <a href="#" class="nav-item active" data-view="files" onclick="switchView('files')"><i
