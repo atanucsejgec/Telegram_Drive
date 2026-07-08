@@ -1,0 +1,48 @@
+{
+  "6386268150": {
+    "files": [
+      {
+        "id": "mrbb4g53dw60nhzm3",
+        "name": "Screenshot 2026-06-02 041729.png",
+        "size": 22780,
+        "mimeType": "image/png",
+        "folderId": "root",
+        "messageId": 4,
+        "chatId": "-1004409990919",
+        "uploadDate": "2026-07-07T23:55:44.439Z",
+        "type": "image",
+        "starred": false,
+        "trashed": false
+      },
+      {
+        "id": "mrbb6rf9p4os3ssp7",
+        "name": "Screenshot 2026-06-28 151355.png",
+        "size": 342726,
+        "mimeType": "image/png",
+        "folderId": "mrbb6bwp57ell9tmv",
+        "messageId": 5,
+        "chatId": "-1004409990919",
+        "uploadDate": "2026-07-07T23:57:32.373Z",
+        "type": "image",
+        "starred": false,
+        "trashed": false
+      }
+    ],
+    "folders": [
+      {
+        "id": "root",
+        "name": "My Drive",
+        "parentId": null,
+        "createdDate": "2026-07-07T23:55:28.846Z",
+        "color": "#0088cc"
+      },
+      {
+        "id": "mrbb6bwp57ell9tmv",
+        "name": "Apk",
+        "parentId": "root",
+        "createdDate": "2026-07-07T23:57:12.265Z",
+        "color": "#ffab00"
+      }
+    ]
+  }
+}
