@@ -1515,4 +1515,45 @@ window.cancelConfirm = cancelConfirm;
 window.showShortcutsModal = showShortcutsModal;
 window.closeModal = closeModal;
 window.toggleSidebar = toggleSidebar;
+
+// ==================== LOGIN GUIDE CAROUSEL ====================
+let guideIndex = 0;
+function setGuide(idx) {
+  const slides = document.querySelector(".guide-slides");
+  const dots = document.querySelectorAll(".guide-dot");
+  if (!slides || !dots.length) return;
+  
+  guideIndex = idx;
+  if (guideIndex < 0) guideIndex = 3;
+  if (guideIndex > 3) guideIndex = 0;
+  
+  slides.style.transform = `translateX(-${guideIndex * 100}%)`;
+  
+  dots.forEach((dot, i) => {
+    if (i === guideIndex) {
+      dot.classList.add("active");
+    } else {
+      dot.classList.remove("active");
+    }
+  });
+}
+
+function moveGuide(dir) {
+  setGuide(guideIndex + dir);
+}
+
+// Auto slide guide every 8 seconds
+let guideInterval = setInterval(() => {
+  moveGuide(1);
+}, 8000);
+
+// Stop auto slide on user interaction
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".guide-controls") || e.target.closest(".guide-dots")) {
+    clearInterval(guideInterval);
+  }
+});
+
+window.setGuide = setGuide;
+window.moveGuide = moveGuide;
 window.toggleUploadPanel = toggleUploadPanel;
