@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="266" height="64" viewBox="0 0 266 64" role="img" aria-label="Open Telegram Drive">
+<defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#111"/></linearGradient></defs>
+<style>.a{animation:d 1.8s ease-in-out infinite}@keyframes d{0%,100%{transform:translate(-1px,1px)}50%{transform:translate(1.5px,-1.5px)}}@media (prefers-reduced-motion:reduce){.a{animation:none}}text{font-family:'Product Sans','Google Sans',Roboto,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#fff}</style>
+<rect x="1" y="1" width="264" height="62" rx="9" fill="#000" stroke="#a6a6a6" stroke-width="1.2"/>
+<circle cx="32" cy="32" r="18" fill="url(#g)"/>
+<g fill="none" stroke="#000" stroke-width="2.2"><circle cx="32" cy="32" r="11"/><ellipse cx="32" cy="32" rx="5" ry="11"/><path d="M21 32h22"/></g>
+<path class="a" d="M42 23l8-8m-7 0h7v7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="64" y="24" font-size="11.500" letter-spacing=".6">VISIT THE</text>
+<text x="63" y="47" font-size="23" font-weight="500" textLength="104" lengthAdjust="spacingAndGlyphs">Website</text>
+<g transform="translate(202 10)"><circle cx="22" cy="22" r="22" fill="#2aabee"/><path d="M9 21.5l24-9.5c1.2-.4 2.2.3 1.8 2.1l-4.1 19.3c-.3 1.4-1.1 1.7-2.3 1.1l-6.2-4.6-3 2.9c-.3.3-.6.6-1.3.6l.4-6.3 11.5-10.4c.5-.4-.1-.7-.8-.3l-14.2 8.9-6.1-1.9c-1.3-.4-1.3-1.3.3-1.9z" fill="#fff"/></g>
+</svg>

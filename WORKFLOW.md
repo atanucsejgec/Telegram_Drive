@@ -241,7 +241,7 @@ User clicks "Upload" or drops files
 │    name: "document.pdf",                │
 │    size: 2048000,                       │
 │    messageId: 9876,  ← Telegram msg ID  │
-│    chatId: "-1004409990919",            │
+│    chatId: "-1001234567890",            │
 │    folderId: "root",                    │
 │    type: "pdf",                         │
 │    uploadDate: "2024-01-01"             │
@@ -279,7 +279,7 @@ User clicks Download button
 │  Server looks up filedb.json            │
 │  Finds: {                               │
 │    messageId: 9876,                     │
-│    chatId: "-1004409990919"             │
+│    chatId: "-1001234567890"             │
 │  }                                      │
 └──────────────────┬──────────────────────┘
                    │
